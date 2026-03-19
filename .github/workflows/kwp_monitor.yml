@@ -1,0 +1,49 @@
+# .github/workflows/kwp_monitor.yml
+# Place this file in your repo at: .github/workflows/kwp_monitor.yml
+#
+# GitHub Secrets to add (Settings → Secrets and variables → Actions → New repository secret):
+#   SUPABASE_URL, SUPABASE_KEY, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID
+#   Optional: BUY_THRESHOLD (default 0.30), SELL_BUFFER (default 0.00)
+
+name: KWP Portfolio Monitor
+
+on:
+  schedule:
+    # Every hour Mon–Fri, 9am–5pm Eastern (14:00–22:00 UTC)
+    - cron: "0 14-22 * * 1-5"
+
+  # Lets you trigger a manual run from the Actions tab anytime
+  workflow_dispatch:
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: kwp-${{ hashFiles('requirements.txt') }}
+          restore-keys: kwp-
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run monitor
+        env:
+          SUPABASE_URL:      ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY:      ${{ secrets.SUPABASE_KEY }}
+          TELEGRAM_TOKEN:    ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID:  ${{ secrets.TELEGRAM_CHAT_ID }}
+          BUY_THRESHOLD:     ${{ secrets.BUY_THRESHOLD }}
+          SELL_BUFFER:       ${{ secrets.SELL_BUFFER }}
+        run: python monitor.py
